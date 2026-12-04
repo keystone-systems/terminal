@@ -14,3 +14,10 @@ body:
       label: How can we verify it works?
     validations:
       required: true
+  - type: input
+    id: revision
+    attributes:
+      label: Installed version or commit
+      description: Include the main revision or release tag and affected host or service.
+    validations:
+      required: false
