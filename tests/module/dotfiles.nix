@@ -22,7 +22,6 @@ let
             enable = true;
             ai.enable = false;
             git.enable = false;
-            sandbox.enable = false;
             dotfiles = {
               enable = true;
               repoPath = "/build/dotfiles-test/repo";

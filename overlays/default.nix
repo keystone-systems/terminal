@@ -1,12 +1,10 @@
 {
-  self,
   crane,
   himalaya,
   calendula,
   cardamum,
   comodoro,
   llm-agents,
-  grafana-mcp-src,
 }:
 final: prev:
 let
@@ -83,26 +81,12 @@ in
     codex = llm-agents.packages.${system}.codex;
     opencode = llm-agents.packages.${system}.opencode;
 
-    agent-mail = final.callPackage ../packages/agent-mail {
-      himalaya = final.keystone-terminal.himalaya;
-    };
-    agent-coding-agent = final.callPackage ../packages/agent-coding-agent { };
     cfait = final.callPackage ../packages/cfait { inherit craneLib; };
-    chrome-devtools-mcp = final.callPackage ../packages/chrome-devtools-mcp { };
-    fetch-email-source = final.callPackage ../packages/fetch-email-source {
-      himalaya = final.keystone-terminal.himalaya;
-    };
-    fetch-forgejo-sources = final.callPackage ../packages/fetch-forgejo-sources { };
-    fetch-github-sources = final.callPackage ../packages/fetch-github-sources { };
+    desktop-apps = final.callPackage ../packages/desktop-apps { };
     forgejo-cli-ex = final.callPackage ../packages/forgejo-cli-ex { inherit craneLib; };
     forgejo-project = final.callPackage ../packages/forgejo-project { };
-    grafana-mcp = final.callPackage ../packages/grafana-mcp { inherit grafana-mcp-src; };
-    keystone-conventions = final.callPackage ../packages/keystone-conventions {
-      keystone-src = self;
-    };
     stow-dotfiles = final.callPackage ../packages/stow-dotfiles { };
     theme-selector = final.callPackage ../packages/theme-selector.nix { };
-    podman-agent = final.callPackage ../packages/podman-agent { };
     zesh = final.callPackage ../packages/zesh { inherit craneLib; };
     zide = final.callPackage ../packages/zide { };
   };

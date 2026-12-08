@@ -92,7 +92,7 @@ Common Keystone zellij keybindings:
 
 ## Secrets Rekeying (`ks secrets rekey`)
 
-Secrets are sops-encrypted files committed to the consumer repo (see `conventions/secrets.md`). `ks secrets rekey` regenerates the repo's `.sops.yaml` from `hosts.nix` and `secrets/recipients.nix`, then re-encrypts every sops file under `secrets/` to the current recipient set.
+Secrets are sops-encrypted files committed to the consumer repo. `ks secrets rekey` regenerates the repo's `.sops.yaml` from `hosts.nix` and `secrets/recipients.nix`, then re-encrypts every sops file under `secrets/` to the current recipient set.
 
 ### YubiKey identities
 
@@ -126,45 +126,35 @@ Expect a YubiKey touch prompt per file. Commit the rekeyed ciphertexts and the r
 
 Run `ks secrets rekey` after any recipient change (enrolling a new YubiKey, adding a new host to `hosts.nix` or `secrets/recipients.nix`, removing a decommissioned machine). See [Hardware Keys](hardware-keys.md) for the full YubiKey enrollment workflow.
 
-## Conventions
+## AI tools
 
-The conventions module writes keystone conventions to each CLI coding tool's native instruction file path at build time:
-
-- `~/.claude/CLAUDE.md` (Claude Code)
-- `~/.gemini/GEMINI.md` (Gemini CLI)
-- `~/.codex/AGENTS.md` (Codex)
-- OpenCode reads `~/.claude/CLAUDE.md` via legacy compatibility
+The terminal offers to install AI tools and does nothing else with them. It
+does not write their configuration, instruction files, skills or MCP servers.
 
 ```nix
-keystone.terminal.conventions = {
-  enable = true;                       # Default: true
-  archetype = "keystone-system-host";  # Default: keystone-system-host
-  maxGlobalBytes = 16000;              # Default: 16000 bytes (~4000 tokens)
+keystone.terminal.ai = {
+  enable = true;                  # Claude Code, Codex, Gemini CLI, OpenCode
+  opencode.enable = false;        # per-tool toggles, default true
+  desktop.claude.enable = true;   # vendor desktop apps: x86_64-linux, unfree,
+  desktop.chatgpt.enable = true;  # off by default
 };
 ```
 
-The `archetype` option controls which convention set is inlined vs referenced. The default is `"keystone-system-host"`. Per-agent overrides are set via `keystone.os.agents.<name>.archetype`. See `conventions/tool.cli-coding-agents.md` for details on each tool's file discovery.
-
-`maxGlobalBytes` sets the budget for the generated file. A build warning is emitted when the content exceeds this limit.
-
 ## Notes
 
-Keystone supports a shared `zk` notebook model for both human note-taking and
-agent-generated notes and reports. The user-facing guide is [Notes](../notes.md).
+Keystone supports a `zk` notebook model for note-taking and reports. The user-facing guide is [Notes](../notes.md).
 
 For terminal users, the most relevant parts are:
 
-- `zk` for manual note creation and search, and
-- `/ks-notes` to route notes workflows (hub notes, report capture, inbox review, notebook repair).
+- `zk` for manual note creation and search.
 
-Use the notes guide for the workflow and the conventions for the authoritative
-schema and policy details.
+Use the notes guide for the workflow.
 
 ## Projects and sessions
 
 Keystone project sessions are note-backed. Active project hub notes in
 `~/notes/index/` define the valid project set, related repos, and context for
-manual Zellij sessions and agent workflows.
+manual Zellij sessions.
 
 ## Personal Information Management
 

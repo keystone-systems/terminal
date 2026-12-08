@@ -12,8 +12,7 @@
 # pair.
 #
 # SECURITY: The passphrase file at /run/secrets/* is root-owned, mode 0400,
-# readable only by the specified user. The askpass script simply cats it —
-# this is the same pattern used by agents.nix for agent SSH keys.
+# readable only by the specified user. The askpass script simply cats it.
 #
 # ## Example Usage
 #
@@ -69,7 +68,6 @@ in
   config = mkIf (config.keystone.terminal.enable && cfg.enable) (
     let
       # Script that outputs the passphrase for SSH_ASKPASS
-      # Converges with agents.nix askpassScript pattern
       askpassScript = pkgs.writeShellScript "ssh-askpass" ''
         ${pkgs.coreutils}/bin/cat ${cfg.passphrasePath}
       '';

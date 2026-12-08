@@ -15,7 +15,7 @@ entrypoints that make the environment more usable than a plain package bundle.
 
 ## What these commands do
 
-- `ks` is the Keystone command entrypoint used for common repo and environment tasks; `ks secrets` covers sops editing and YubiKey-based rekeying (see `conventions/secrets.md`)
+- `ks` is the Keystone command entrypoint used for common repo and environment tasks; `ks secrets` covers sops editing and YubiKey-based rekeying
 - `zs` provides fast Zellij session access
 
 ## Why these matter

@@ -29,10 +29,6 @@
       url = "github:numtide/llm-agents.nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    grafana-mcp-src = {
-      url = "github:grafana/mcp-grafana";
-      flake = false;
-    };
   };
 
   outputs =
@@ -47,7 +43,6 @@
       cardamum,
       comodoro,
       llm-agents,
-      grafana-mcp-src,
       ...
     }:
     let
@@ -75,14 +70,12 @@
 
       overlays.default = import ./overlays/default.nix {
         inherit
-          self
           crane
           himalaya
           calendula
           cardamum
           comodoro
           llm-agents
-          grafana-mcp-src
           ;
       };
 
@@ -172,7 +165,6 @@
                   enable = true;
                   ai.enable = false;
                   git.enable = false;
-                  sandbox.enable = false;
                 };
               }
             ];
@@ -201,7 +193,6 @@
                   enable = true;
                   ai.enable = false;
                   git.enable = false;
-                  sandbox.enable = false;
                   theme = {
                     catalogs = [
                       {
@@ -272,9 +263,6 @@
           };
           terminal-mail = import ./tests/module/terminal-mail.nix {
             inherit pkgs self home-manager;
-          };
-          retired-agent-assets-cleanup = import ./tests/module/retired-agent-assets-cleanup.nix {
-            inherit pkgs;
           };
         }
       );

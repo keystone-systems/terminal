@@ -5,22 +5,21 @@
 # (PRs, issues, releases) that forgejo-cli doesn't support.
 #
 # When domain + username are set (bridged from keystone.services.git in
-# users.nix and agents.nix), generates:
+# users.nix), generates:
 #   - ~/.config/tea/config.yml — tea login with SSH agent auth (default login)
 #   - ~/.local/share/forgejo-cli/keys.json — SSH:port→HTTPS alias so fj
 #     resolves the correct API URL from SSH git remotes
 #
 # IMPORTANT: tea's `ssh_agent: true` only authenticates git transport
 # (clone/push/pull), NOT Forgejo REST API calls. All API operations (PRs,
-# issues, releases) require a real token in the `token` field. For agents,
-# tokens are provisioned automatically by git-server.nix. For humans, add
-# a token manually after first deploy — it will be preserved across rebuilds.
+# issues, releases) require a real token in the `token` field. Add a token manually after
+# first deploy — it will be preserved across rebuilds.
 #
 # Both config files use activation scripts (not home.file) so that
 # manually-added or provisioned tokens survive nixos-rebuild.
 #
-# Auto-enabled via keystone.services.git.host in users.nix and agents.nix
-# home-manager bridges.
+# Auto-enabled via keystone.services.git.host in the users.nix
+# home-manager bridge.
 {
   config,
   lib,
@@ -73,7 +72,6 @@ in
         # tea provides repo/issue/PR operations that forgejo-cli lacks (e.g. tea pr create,
         # tea issue list). forgejo-cli focuses on admin/auth; tea covers the daily workflow.
         pkgs.tea
-        pkgs.keystone-terminal.fetch-forgejo-sources
         # forgejo-project: project board management via web routes (no REST API exists).
         # Uses session cookie auth; login once with `forgejo-project login --password-cmd ...`
         pkgs.keystone-terminal.forgejo-project

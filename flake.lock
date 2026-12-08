@@ -229,22 +229,6 @@
         "type": "github"
       }
     },
-    "grafana-mcp-src": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1786555274,
-        "narHash": "sha256-69Hj+AfgpAK9tL3xq5yQLXiOB3Pyg+tld9aWGF7CPsA=",
-        "owner": "grafana",
-        "repo": "mcp-grafana",
-        "rev": "85acacb6ab87c274eeed64a63e1bb625b2e8d648",
-        "type": "github"
-      },
-      "original": {
-        "owner": "grafana",
-        "repo": "mcp-grafana",
-        "type": "github"
-      }
-    },
     "himalaya": {
       "inputs": {
         "fenix": "fenix_4",
@@ -413,7 +397,6 @@
         "cardamum": "cardamum",
         "comodoro": "comodoro",
         "crane": "crane",
-        "grafana-mcp-src": "grafana-mcp-src",
         "himalaya": "himalaya",
         "home-manager": "home-manager",
         "llm-agents": "llm-agents",

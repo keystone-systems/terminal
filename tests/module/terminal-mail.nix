@@ -29,7 +29,6 @@ let
 
         keystone.terminal = {
           enable = true;
-          sandbox.enable = false;
           ai.enable = false;
           git = {
             userName = "Test User";

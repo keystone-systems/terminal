@@ -28,4 +28,3 @@ for command in zide zide-pick zide-edit zide-rename; do
   bash "$repo/packages/zide/bin/$command" --help >/dev/null
 done
 
-bash "$repo/tests/retired-agent-assets-cleanup.sh" "$repo/modules/terminal/agents/cleanup-retired-agent-assets.sh"

@@ -330,7 +330,6 @@ in
 
     home.packages = [
       pkgs.keystone-terminal.himalaya
-      pkgs.keystone-terminal.fetch-email-source
     ];
 
     xdg.configFile."himalaya/config.toml" = mkIf (activeAccounts != { }) {

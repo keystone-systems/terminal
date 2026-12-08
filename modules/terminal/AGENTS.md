@@ -33,16 +33,23 @@ SSH signing is on by default (`gpg.format = "ssh"`, signing key `~/.ssh/id_ed255
 set `keystone.terminal.git.userName` and `keystone.terminal.git.userEmail`.
 Git and Lazygit configuration MUST remain in the editable Stow packages.
 
-## AI Tools (`agents/ai.nix`)
+## AI Tools (`ai.nix`)
 
-Four tools: Claude Code (NPM), Gemini CLI, Codex, OpenCode (last three from llm-agents flake).
-All available when `keystone.terminal.enable = true` — agents get the identical environment.
+The terminal only offers to install AI tools. It MUST NOT write their
+configuration, instruction files, skills, MCP servers or sandboxes.
+
+- `keystone.terminal.ai.enable` installs the coding CLIs: Claude Code, Codex,
+  Gemini CLI and OpenCode, all from the `llm-agents` flake. Each has its own
+  `keystone.terminal.ai.<tool>.enable` toggle.
+- `keystone.terminal.ai.desktop.{chatgpt,claude}.enable` installs the vendor
+  desktop app. These are unfree, x86_64-linux only, and off by default. Pins
+  live in `packages/desktop-apps/releases.json`.
 
 ### llm-agents input strategy
 
 Keystone keeps `llm-agents` at nightly-latest. Consumer flakes choose one of two patterns:
 
-**Contributor / nightly-latest** — follow keystone's pin so relocking keystone bumps agents automatically:
+**Contributor / nightly-latest** — follow keystone's pin so relocking keystone bumps the CLIs automatically:
 ```nix
 llm-agents.follows = "keystone/llm-agents";
 ```
@@ -55,10 +62,6 @@ llm-agents = {
 };
 keystone.inputs.llm-agents.follows = "llm-agents";
 ```
-
-The user-facing AI surface is curated. Keystone publishes `/ks` and optional
-`/ks-dev` in development mode. Capability-aware routing happens in
-`modules/terminal/agents/extensions.nix`.
 
 ## Mail (`mail.nix`)
 
@@ -73,8 +76,6 @@ NOT the email address. Using the email as login causes auth failures.
 | Drafts   | Drafts        |
 | Trash    | Deleted Items |
 
-See `conventions/tool.himalaya.md` for full himalaya CLI reference.
-
 ## Age-YubiKey (`age-yubikey.nix`)
 
 Writes `~/.age/yubikey-identity.txt` from configured YubiKey identities and
@@ -88,35 +89,10 @@ Systemd user service that loads SSH keys at login. **Security**: SSH private key
 host-bound and never stored in the secrets repo — only passphrases are managed
 as sops secrets (`{username}-ssh-passphrase`). Service polls for `SSH_AUTH_SOCK` with 5s timeout.
 
-## Sandbox (`sandbox.nix`)
-
-Podman-based AI agent sandboxing. Sets `PODMAN_AGENT_*` env vars consumed by
-`podman-agent` package. Maintains a persistent `nix-agent-store` volume so the Nix
-store doesn't need to be rebuilt on each invocation.
-
-## Conventions (`conventions.nix`)
-
-Generates canonical `~/.keystone/AGENTS.md`, then derives
-`~/.claude/CLAUDE.md`, `~/.gemini/GEMINI.md`, `~/.codex/AGENTS.md`, and
-`~/.config/opencode/AGENTS.md` from the same content. The archetype is set
-per-agent via `keystone.os.agents.<name>.archetype`.
-
-**Budget warning**: emits a Nix warning if the generated file exceeds `maxGlobalBytes`
-(default 16KB). If triggered, move conventions from `inlined_conventions` to
-`referenced_conventions` in `archetypes.yaml`.
-
 ## Development Mode vs Locked Mode (`development` + `repos` in `terminal/default.nix`)
 
 **Development mode** (`development = true` with repos registered): Repo-backed
-shell entrypoints in the user path are linked from the checkout, and generated
-agent assets are refreshed from the live checkout by `keystone-sync-agent-assets`
-(also run during activation).
-
-**Codex exception**: Codex 0.114.0 does not reliably discover skills when
-`SKILL.md` and `agents/openai.yaml` are symlinks. Keystone therefore materializes
-managed files under `~/.codex/skills/` as regular files. Use
-`keystone-sync-agent-assets` to refresh them without a full rebuild; activation runs
-the same refresh path automatically.
+shell entrypoints in the user path are linked from the checkout.
 
 **Locked mode** (default): Files are immutable Nix store copies. Rebuild required.
 

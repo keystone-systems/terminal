@@ -7,7 +7,7 @@
 # disabled submodule contributes zero runtime closure — only Nix module
 # evaluation cost. A prior attempt gated the `imports` list on a
 # `terminalMinimal` module argument; that proved fundamentally fragile
-# because any sharedModules / agent-HM / nested-eval path that loaded the
+# because any sharedModules / nested-eval path that loaded the
 # module without specialArgs hit an `_module.args` → `config` →
 # `imports` → `_module.args` cycle. The right place to slim the live
 # installer's surface is per-host configuration (enable flags), not
@@ -49,8 +49,7 @@ in
     ./dotfiles.nix
     ./zide.nix
     ./editor.nix
-    ./conventions.nix
-    ./agents
+    ./ai.nix
     ./age-yubikey.nix
     ./hardware-key.nix
     ./devtools.nix
@@ -59,13 +58,10 @@ in
     ./contacts.nix
     ./timer.nix
     ./tasks.nix
-    ./agent-mail.nix
-    ./sandbox.nix
     ./secrets.nix
     ./ssh-auto-load.nix
     ./forgejo.nix
     ./github-token-nix.nix
-    ./grafana.nix
     ./theme.nix
   ];
 
@@ -158,7 +154,6 @@ in
     home.packages = [
       pkgs.git
       pkgs.git-lfs
-      pkgs.keystone-terminal.fetch-github-sources
       ensurePathsScript
     ];
 

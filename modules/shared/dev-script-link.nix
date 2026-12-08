@@ -159,8 +159,8 @@ in
   #   config        — NixOS module config
   #   pkgs          — nixpkgs
   #   commandName   — name of the resulting binary
-  #   relativePath  — path relative to the repo root (e.g. "modules/os/agents/scripts/agentctl.sh")
-  #   nixStorePath  — Nix path literal for the store copy (e.g. ./scripts/agentctl.sh)
+  #   relativePath  — path relative to the repo root (e.g. "modules/os/scripts/example.sh")
+  #   nixStorePath  — Nix path literal for the store copy (e.g. ./scripts/example.sh)
   #   extraEnvSetup — optional shell lines to export env vars before exec (default "")
   #   repoFlakeInput — flake input name to resolve (default "keystone")
   mkSystemScriptPackage =
