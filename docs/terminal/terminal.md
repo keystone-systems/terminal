@@ -135,10 +135,12 @@ does not write their configuration, instruction files, skills or MCP servers.
 keystone.terminal.ai = {
   enable = true;                  # Claude Code, Codex, Gemini CLI, OpenCode
   opencode.enable = false;        # per-tool toggles, default true
-  desktop.claude.enable = true;   # vendor desktop apps: x86_64-linux, unfree,
-  desktop.chatgpt.enable = true;  # off by default
 };
 ```
+
+The ChatGPT and Claude desktop apps are installed by `ks.systems/desktop`
+(`keystone.desktop.ai`). Each follows its CLI toggle here: `codex` for
+ChatGPT, `claudeCode` for Claude.
 
 ## Notes
 

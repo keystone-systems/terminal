@@ -41,9 +41,9 @@ configuration, instruction files, skills, MCP servers or sandboxes.
 - `keystone.terminal.ai.enable` installs the coding CLIs: Claude Code, Codex,
   Gemini CLI and OpenCode, all from the `llm-agents` flake. Each has its own
   `keystone.terminal.ai.<tool>.enable` toggle.
-- `keystone.terminal.ai.desktop.{chatgpt,claude}.enable` installs the vendor
-  desktop app. These are unfree, x86_64-linux only, and off by default. Pins
-  live in `packages/desktop-apps/releases.json`.
+- The vendor desktop apps (ChatGPT, Claude) belong to `ks.systems/desktop`
+  as `keystone.desktop.ai`. Each follows its CLI toggle here by default, so
+  renaming or removing a toggle is a breaking change for the desktop.
 
 ### llm-agents input strategy
 

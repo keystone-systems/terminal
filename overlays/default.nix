@@ -82,7 +82,6 @@ in
     opencode = llm-agents.packages.${system}.opencode;
 
     cfait = final.callPackage ../packages/cfait { inherit craneLib; };
-    desktop-apps = final.callPackage ../packages/desktop-apps { };
     forgejo-cli-ex = final.callPackage ../packages/forgejo-cli-ex { inherit craneLib; };
     forgejo-project = final.callPackage ../packages/forgejo-project { };
     stow-dotfiles = final.callPackage ../packages/stow-dotfiles { };
