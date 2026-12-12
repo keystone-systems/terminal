@@ -64,6 +64,30 @@
           executable = lib.hasInfix "/.local/bin/" (toString file);
         }) (lib.filesystem.listFilesRecursive root);
       manifest = manifestFrom ./templates;
+      pkgsFor =
+        system:
+        import (nixpkgsFor system) {
+          inherit system;
+          overlays = [ self.overlays.default ];
+        };
+      homeFor =
+        pkgs:
+        home-manager.lib.homeManagerConfiguration {
+          inherit pkgs;
+          modules = [
+            self.homeModules.default
+            {
+              home.username = "terminal-test";
+              home.homeDirectory = if pkgs.stdenv.isDarwin then "/Users/terminal-test" else "/home/terminal-test";
+              home.stateVersion = "24.11";
+              keystone.terminal = {
+                enable = true;
+                ai.enable = false;
+                git.enable = false;
+              };
+            }
+          ];
+        };
     in
     {
       homeModules.default = ./modules/default.nix;
@@ -97,10 +121,7 @@
       packages = forAllSystems (
         system:
         let
-          pkgs = import (nixpkgsFor system) {
-            inherit system;
-            overlays = [ self.overlays.default ];
-          };
+          pkgs = pkgsFor system;
         in
         {
           stow-dotfiles = pkgs.keystone-terminal.stow-dotfiles;
@@ -146,29 +167,25 @@
         }
       );
 
+      # Tests that build large closures (Rust from source, the whole Home
+      # Manager generation). `nix flake check` never builds them; run one with
+      # `nix build .#buildTests.<name>`.
+      legacyPackages.x86_64-linux.buildTests =
+        let
+          pkgs = pkgsFor "x86_64-linux";
+        in
+        {
+          home-standalone = (homeFor pkgs).activationPackage;
+          terminal-mail = import ./tests/module/terminal-mail.nix {
+            inherit pkgs self home-manager;
+          };
+        };
+
       checks = forAllSystems (
         system:
         let
-          pkgs = import (nixpkgsFor system) {
-            inherit system;
-            overlays = [ self.overlays.default ];
-          };
-          home = home-manager.lib.homeManagerConfiguration {
-            inherit pkgs;
-            modules = [
-              self.homeModules.default
-              {
-                home.username = "terminal-test";
-                home.homeDirectory = if pkgs.stdenv.isDarwin then "/Users/terminal-test" else "/home/terminal-test";
-                home.stateVersion = "24.11";
-                keystone.terminal = {
-                  enable = true;
-                  ai.enable = false;
-                  git.enable = false;
-                };
-              }
-            ];
-          };
+          pkgs = pkgsFor system;
+          home = homeFor pkgs;
           selector = pkgs.keystone-terminal.theme-selector;
           wrapperRenderHook = pkgs.writeShellApplication {
             name = "keystone-theme-render";
@@ -215,6 +232,12 @@
           );
         in
         {
+          formatting =
+            pkgs.runCommand "terminal-formatting" { nativeBuildInputs = [ self.formatter.${system} ]; }
+              ''
+                find ${self} -name '*.nix' -exec nixfmt --check {} +
+                touch $out
+              '';
           stow-dotfiles = import ./tests/stow-dotfiles.nix { inherit pkgs; };
           terminal-hardware-key = import ./tests/module/hardware-key.nix {
             inherit pkgs home-manager;
@@ -252,7 +275,6 @@
         }
         // lib.optionalAttrs (system == "x86_64-linux") {
           dotfiles-bootstrap = import ./tests/module/dotfiles.nix { inherit pkgs home-manager self; };
-          home-standalone = home.activationPackage;
           terminal-zide = import ./tests/module/terminal-zide.nix {
             inherit
               pkgs
@@ -260,9 +282,6 @@
               self
               home-manager
               ;
-          };
-          terminal-mail = import ./tests/module/terminal-mail.nix {
-            inherit pkgs self home-manager;
           };
         }
       );

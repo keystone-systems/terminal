@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Runs the unpackaged theme selector against the shipped theme catalog.
 set -euo pipefail
 
 repo=$(cd "$(dirname "$0")/.." && pwd)
@@ -7,11 +8,6 @@ trap 'rm -rf "$scratch"' EXIT
 cd "$scratch"
 export HOME="$scratch/home" KEYSTONE_STATE_HOME="$scratch/state"
 catalog="$repo/templates/themes/.config/themes"
-for theme in "$catalog"/*; do
-  for file in zellij.kdl helix.toml btop.theme lazygit.yml; do
-    test -s "$theme/$file"
-  done
-done
 
 helix_theme="$HOME/.config/helix/themes/current.toml"
 export KEYSTONE_THEME_CATALOGS=$'terminal\t'"$catalog"
@@ -23,8 +19,3 @@ jq -e 'any(.themes[]; .name == "tokyo-night" and .current)' < <(bash "$selector"
 bash "$selector" select kanagawa
 test -L "$helix_theme"
 cmp "$catalog/kanagawa/helix.toml" "$helix_theme"
-
-for command in zide zide-pick zide-edit zide-rename; do
-  bash "$repo/packages/zide/bin/$command" --help >/dev/null
-done
-

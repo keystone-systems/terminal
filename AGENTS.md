@@ -29,6 +29,24 @@ nix flake check --all-systems --no-build
 nix flake check
 ```
 
+`nix flake check` is the lint CI runs: evaluation, formatting, and checks that
+build in seconds. Keep it that way. A test that compiles from source or builds
+a whole Home Manager generation is a `test-*` package instead, which
+`nix flake check` evaluates but never builds. Run those by hand when you touch
+what they cover:
+
+```sh
+nix build .#buildTests.home-standalone   # the full default Home Manager generation
+nix build .#buildTests.terminal-mail     # himalaya reads the generated mail config
+```
+
+CI (`.forgejo/workflows/validate.yaml`) also runs these, each as its own job:
+
+```sh
+git grep -lE '^#!.*[/ ](ba)?sh( |$)' | xargs nix shell --inputs-from . nixpkgs#shellcheck --command shellcheck
+bash tests/theme-selector-smoke.sh
+```
+
 ## Issue, review and release workflow
 
 Use the repository Agent workflow and shared ncrmro/agents skills. Keep bug and feature reports in Forgejo issues, reference the issue in the PR, and verify the exact head before requesting independent review. Application changes may squash-merge after required checks and reviews. Policy and workflow files require the human CODEOWNER.

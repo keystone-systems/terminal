@@ -1,0 +1,47 @@
+name: Validate
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# One job per tool so they run in parallel. `nix flake check` is the lint:
+# evaluation, formatting and the cheap checks. Slow build tests are the
+# `test-*` packages; run those by hand (see AGENTS.md).
+jobs:
+  flake-check:
+    if: forgejo.event_name != 'pull_request' || forgejo.event.pull_request.head.repo.full_name == forgejo.repository
+    runs-on: runner-latest
+    timeout-minutes: 20
+    steps:
+      - uses: https://data.forgejo.org/actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          github-server-url: https://git.ncrmro.com
+          persist-credentials: false
+      - run: time nix flake check
+
+  shellcheck:
+    if: forgejo.event_name != 'pull_request' || forgejo.event.pull_request.head.repo.full_name == forgejo.repository
+    runs-on: runner-latest
+    timeout-minutes: 10
+    steps:
+      - uses: https://data.forgejo.org/actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          github-server-url: https://git.ncrmro.com
+          persist-credentials: false
+      # Every tracked file with a shell shebang. Shebang-less fragments such as
+      # packages/stow-dotfiles/stow-dotfiles.sh are writeShellApplication
+      # bodies, which Nix shellchecks when the package builds.
+      - run: git grep -lE '^#!.*[/ ](ba)?sh( |$)' | xargs nix shell --inputs-from . nixpkgs#shellcheck --command shellcheck
+
+  theme-selector-smoke:
+    if: forgejo.event_name != 'pull_request' || forgejo.event.pull_request.head.repo.full_name == forgejo.repository
+    runs-on: runner-latest
+    timeout-minutes: 10
+    steps:
+      - uses: https://data.forgejo.org/actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          github-server-url: https://git.ncrmro.com
+          persist-credentials: false
+      - run: bash tests/theme-selector-smoke.sh
