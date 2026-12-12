@@ -145,7 +145,7 @@ in
 
           # Htop - Interactive process viewer
           # https://htop.dev/
-          htop
+          keystone-terminal.htop
 
           # GitHub CLI - GitHub's official command line tool
           # https://cli.github.com/

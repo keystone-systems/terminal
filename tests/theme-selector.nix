@@ -998,11 +998,9 @@ pkgs.runCommand "terminal-theme-selector"
         fi
 
       echo "TEST public theme wrapper wiring and case ordering"
-      wrapper_home='${wrapperHomeDirectory}'
-      case "$wrapper_home" in
-        /build/*) ;;
-        *) echo "FAIL: wrapper check does not use the Linux build sandbox" >&2; exit 1 ;;
-      esac
+      exec 9< "$TMPDIR"
+      wrapper_home="$(realpath -m '${wrapperHomeDirectory}')"
+      test "$wrapper_home" = "$(realpath "$TMPDIR")/terminal-theme-wrapper"
       ${themeSwitch}/bin/keystone-theme-switch tokyo-night
       wrapper_current="$(readlink -f "$wrapper_home/.local/state/keystone/themes/current")"
       test "$(cat "$wrapper_current/wrapper-rendered")" = tokyo-night

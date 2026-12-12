@@ -47,6 +47,21 @@ in
   keystone-terminal = {
     inherit (pim) himalaya calendula cardamum;
 
+    htop = prev.htop.overrideAttrs (old: {
+      # Apply the backport only to releases that write history beside the resolved htoprc.
+      patches =
+        (old.patches or [ ])
+        ++
+          final.lib.optional
+            (final.lib.versionAtLeast old.version "3.5.0" && final.lib.versionOlder old.version "3.5.4")
+            (
+              final.fetchpatch {
+                url = "https://github.com/htop-dev/htop/commit/0ddbd1b02a0a4efd0a69795f60fe15116acdde9f.patch";
+                hash = "sha256-3ki4ittRvioguqW2T6sdfXI2THDE9DtCB1boSzPIshM=";
+              }
+            );
+    });
+
     dotfile-templates = final.runCommand "keystone-terminal-dotfile-templates" { } ''
       cp -r ${../templates}/. $out
     '';

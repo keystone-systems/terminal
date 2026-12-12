@@ -4,6 +4,8 @@
   self,
 }:
 let
+  # The test opens its build temporary directory on descriptor 9.
+  homeDirectory = "/proc/self/fd/9/dotfiles-test";
   template = pkgs.runCommand "dotfiles-bootstrap-test-template" { } ''
     mkdir -p "$out/test/.config"
     echo template > "$out/test/.config/example"
@@ -16,7 +18,7 @@ let
         self.homeModules.default
         {
           home.username = "dotfiles-test";
-          home.homeDirectory = "/build/dotfiles-test";
+          home.homeDirectory = homeDirectory;
           home.stateVersion = "24.11";
           keystone.terminal = {
             enable = true;
@@ -24,7 +26,7 @@ let
             git.enable = false;
             dotfiles = {
               enable = true;
-              repoPath = "/build/dotfiles-test/repo";
+              repoPath = "${homeDirectory}/repo";
               packages = pkgs.lib.mkForce [ "test" ];
               bootstrap.enable = bootstrap;
               bootstrap.template = if bootstrap then template else null;
@@ -38,7 +40,9 @@ let
   check = "${home.config.keystone.terminal.dotfiles.checkPackage}/bin/keystone-check-dotfiles";
 in
 pkgs.runCommand "terminal-dotfiles-bootstrap" { nativeBuildInputs = [ pkgs.git ]; } ''
-  export HOME=/build/dotfiles-test
+  exec 9< "$TMPDIR"
+  export HOME="$(realpath -m '${homeDirectory}')"
+  test "$HOME" = "$(realpath "$TMPDIR")/dotfiles-test"
   mkdir -p "$HOME/.config"
   run() { "$@"; }
   if ${noBootstrap.config.keystone.terminal.dotfiles.checkPackage}/bin/keystone-check-dotfiles; then

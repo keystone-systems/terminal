@@ -197,7 +197,8 @@
             mkdir -p "$out"
             cp -R ${./templates/themes/.config/themes}/tokyo-night "$out/"
           '';
-          wrapperHomeDirectory = "/build/terminal-theme-wrapper";
+          # The test opens its build temporary directory on descriptor 9.
+          wrapperHomeDirectory = "/proc/self/fd/9/terminal-theme-wrapper";
           wrapperHome = home-manager.lib.homeManagerConfiguration {
             inherit pkgs;
             modules = [
