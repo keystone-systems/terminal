@@ -1,0 +1,1 @@
+Route engineering and demo/media changes to organization teams while retaining human ownership of policy and release files. Configure Git LFS for demo media; capture and shared visual-diff integration remain pending.
