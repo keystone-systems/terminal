@@ -6,6 +6,11 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# Share a group only for successive validations of the same PR.
+concurrency:
+  group: validate-${{ forgejo.event_name }}-${{ forgejo.event.pull_request.number || forgejo.run_id }}
+  cancel-in-progress: ${{ forgejo.event_name == 'pull_request' }}
+
 # One job per tool so they run in parallel. `nix flake check` is the lint:
 # evaluation, formatting and the cheap checks. Slow build tests are the
 # `test-*` packages; run those by hand (see AGENTS.md).
