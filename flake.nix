@@ -2,17 +2,12 @@
   description = "Standalone Keystone Home Manager terminal environment and Stow starter templates";
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/61b7c44c4073f0b827768aff0049561b5110ea5a";
-    nixpkgs-x86-darwin.url = "github:NixOS/nixpkgs/nixpkgs-26.05-darwin";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     home-manager = {
       url = "github:nix-community/home-manager";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     crane.url = "github:ipetkov/crane/756d6d07c3818ea95d1e2cdac63fa7d02fe3e61b";
-    himalaya = {
-      url = "github:pimalaya/himalaya";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
     calendula = {
       url = "github:pimalaya/calendula";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -20,14 +15,8 @@
     cardamum = {
       url = "github:pimalaya/cardamum";
       inputs.nixpkgs.follows = "nixpkgs";
-    };
-    comodoro = {
-      url = "github:pimalaya/comodoro/bb4cfc0904f7a4c9db91bb98438b5ebdcdbae3e7";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-    llm-agents = {
-      url = "github:numtide/llm-agents.nix";
-      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.fenix.follows = "calendula/fenix";
+      inputs.pimalaya.follows = "calendula/pimalaya";
     };
   };
 
@@ -35,14 +24,10 @@
     inputs@{
       self,
       nixpkgs,
-      nixpkgs-x86-darwin,
       home-manager,
       crane,
-      himalaya,
       calendula,
       cardamum,
-      comodoro,
-      llm-agents,
       ...
     }:
     let
@@ -50,11 +35,9 @@
       systems = [
         "x86_64-linux"
         "aarch64-linux"
-        "x86_64-darwin"
         "aarch64-darwin"
       ];
       forAllSystems = lib.genAttrs systems;
-      nixpkgsFor = system: if system == "x86_64-darwin" then nixpkgs-x86-darwin else nixpkgs;
       themeDirectory = builtins.readDir ./templates/themes/.config/themes;
       themeNames = builtins.attrNames (lib.filterAttrs (_: type: type == "directory") themeDirectory);
       manifestFrom =
@@ -66,7 +49,7 @@
       manifest = manifestFrom ./templates;
       pkgsFor =
         system:
-        import (nixpkgsFor system) {
+        import nixpkgs {
           inherit system;
           overlays = [ self.overlays.default ];
         };
@@ -95,11 +78,8 @@
       overlays.default = import ./overlays/default.nix {
         inherit
           crane
-          himalaya
           calendula
           cardamum
-          comodoro
-          llm-agents
           ;
       };
 
@@ -239,6 +219,32 @@
                 find ${self} -name '*.nix' -exec nixfmt --check {} +
                 touch $out
               '';
+          flake-lock-hygiene =
+            let
+              lock = builtins.fromJSON (builtins.readFile ./flake.lock);
+              nodes = builtins.attrValues lock.nodes;
+              countRepo =
+                repo: builtins.length (builtins.filter (n: (n.original.repo or n.locked.repo or "") == repo) nodes);
+              nixpkgsCount = countRepo "nixpkgs";
+              fenixCount = countRepo "fenix";
+              craneCount = countRepo "crane";
+              hmCount = countRepo "home-manager";
+            in
+            assert lib.assertMsg (
+              nixpkgsCount == 1
+            ) "flake.lock must contain exactly 1 nixpkgs node (found ${toString nixpkgsCount})";
+            assert lib.assertMsg (
+              hmCount <= 1
+            ) "flake.lock must contain at most 1 home-manager node (found ${toString hmCount})";
+            assert lib.assertMsg (
+              craneCount <= 1
+            ) "flake.lock must contain at most 1 crane node (found ${toString craneCount})";
+            assert lib.assertMsg (
+              fenixCount <= 1
+            ) "flake.lock must contain at most 1 fenix node (found ${toString fenixCount})";
+            pkgs.runCommand "terminal-flake-lock-hygiene" { } ''
+              touch $out
+            '';
           stow-dotfiles = import ./tests/stow-dotfiles.nix { inherit pkgs; };
           terminal-hardware-key = import ./tests/module/hardware-key.nix {
             inherit pkgs home-manager;
@@ -287,6 +293,6 @@
         }
       );
 
-      formatter = forAllSystems (system: (nixpkgsFor system).legacyPackages.${system}.nixfmt);
+      formatter = forAllSystems (system: nixpkgs.legacyPackages.${system}.nixfmt);
     };
 }

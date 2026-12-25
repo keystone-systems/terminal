@@ -1,10 +1,7 @@
 {
   crane,
-  himalaya,
   calendula,
   cardamum,
-  comodoro,
-  llm-agents,
 }:
 final: prev:
 let
@@ -37,15 +34,20 @@ let
         '';
     });
   pim = {
-    himalaya = himalaya.packages.${system}.default;
+    himalaya = prev.himalaya;
     calendula = withCalendarTaskLibraries "calendula" calendula.packages.${system}.default;
     cardamum = withCalendarTaskLibraries "cardamum" cardamum.packages.${system}.default;
-    comodoro = comodoro.packages.${system}.default;
+    comodoro = prev.comodoro;
   };
 in
 {
   keystone-terminal = {
-    inherit (pim) himalaya calendula cardamum;
+    inherit (pim)
+      himalaya
+      calendula
+      cardamum
+      comodoro
+      ;
 
     htop = prev.htop.overrideAttrs (old: {
       # Apply the backport only to releases that write history beside the resolved htoprc.
@@ -66,35 +68,10 @@ in
       cp -r ${../templates}/. $out
     '';
 
-    comodoro =
-      if final.stdenv.isLinux then
-        pim.comodoro.overrideAttrs (old: {
-          nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ final.makeWrapper ];
-          buildInputs = (old.buildInputs or [ ]) ++ [
-            final.dbus
-            final.libgit2
-          ];
-          preBuild = (old.preBuild or "") + ''
-            export LD_LIBRARY_PATH="${
-              final.lib.makeLibraryPath [ final.buildPackages.libgit2 ]
-            }:''${LD_LIBRARY_PATH:-}"
-          '';
-          preInstall = (old.preInstall or "") + ''
-            export LD_LIBRARY_PATH="${final.lib.makeLibraryPath [ final.dbus ]}:''${LD_LIBRARY_PATH:-}"
-          '';
-          postInstall = (old.postInstall or "") + ''
-            wrapProgram $out/bin/comodoro --prefix LD_LIBRARY_PATH : "${
-              final.lib.makeLibraryPath [ final.dbus ]
-            }"
-          '';
-        })
-      else
-        pim.comodoro;
-
-    claude-code = llm-agents.packages.${system}.claude-code;
-    gemini-cli = llm-agents.packages.${system}.gemini-cli;
-    codex = llm-agents.packages.${system}.codex;
-    opencode = llm-agents.packages.${system}.opencode;
+    claude-code = prev.claude-code;
+    gemini-cli = prev.gemini-cli;
+    codex = prev.codex;
+    opencode = prev.opencode;
 
     cfait = final.callPackage ../packages/cfait { inherit craneLib; };
     forgejo-cli-ex = final.callPackage ../packages/forgejo-cli-ex { inherit craneLib; };
