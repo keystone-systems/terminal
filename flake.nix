@@ -53,23 +53,48 @@
           inherit system;
           overlays = [ self.overlays.default ];
         };
-      homeFor =
-        pkgs:
+      mkHome =
+        {
+          system ? "x86_64-linux",
+          username,
+          homeDirectory ? null,
+          stateVersion ? "25.05",
+          extraModules ? [ ],
+          pkgs ? pkgsFor system,
+        }:
+        let
+          resolvedHomeDir =
+            if homeDirectory != null then
+              homeDirectory
+            else if pkgs.stdenv.isDarwin then
+              "/Users/${username}"
+            else
+              "/home/${username}";
+        in
         home-manager.lib.homeManagerConfiguration {
           inherit pkgs;
           modules = [
             self.homeModules.default
             {
-              home.username = "terminal-test";
-              home.homeDirectory = if pkgs.stdenv.isDarwin then "/Users/terminal-test" else "/home/terminal-test";
-              home.stateVersion = "24.11";
+              home.username = lib.mkDefault username;
+              home.homeDirectory = lib.mkDefault resolvedHomeDir;
+              home.stateVersion = lib.mkDefault stateVersion;
+              programs.home-manager.enable = lib.mkDefault true;
               keystone.terminal = {
-                enable = true;
-                ai.enable = false;
-                git.enable = false;
+                enable = lib.mkDefault true;
+                ai.enable = lib.mkDefault false;
+                git.enable = lib.mkDefault false;
               };
             }
-          ];
+          ]
+          ++ extraModules;
+        };
+      homeFor =
+        pkgs:
+        mkHome {
+          inherit pkgs;
+          username = "terminal-test";
+          stateVersion = "24.11";
         };
     in
     {
@@ -84,6 +109,7 @@
       };
 
       lib = {
+        inherit mkHome;
         dotfiles.manifest = manifest;
         dotfiles.manifestFrom = manifestFrom;
         inherit themeNames;
@@ -147,19 +173,59 @@
         }
       );
 
-      # Tests that build large closures (Rust from source, the whole Home
-      # Manager generation). `nix flake check` never builds them; run one with
-      # `nix build .#buildTests.<name>`.
-      legacyPackages.x86_64-linux.buildTests =
+      # Tests and airgap prebake closures that build large store paths.
+      # `nix flake check` never builds them; run one with
+      # `nix build .#buildTests.<name>` or `nix build .#shared-home-closure`.
+      legacyPackages = forAllSystems (
+        system:
         let
-          pkgs = pkgsFor "x86_64-linux";
+          pkgs = pkgsFor system;
+          sampleA = mkHome {
+            inherit system pkgs;
+            username = "keystone-prebake-a";
+          };
+          sampleB = mkHome {
+            inherit system pkgs;
+            username = "keystone-prebake-b";
+          };
+          drvKey = p: builtins.unsafeDiscardStringContext p.drvPath;
+          bDrvs = builtins.listToAttrs (
+            map (p: {
+              name = drvKey p;
+              value = true;
+            }) sampleB.config.home.packages
+          );
+          sharedPackages = builtins.filter (
+            p: builtins.hasAttr (drvKey p) bDrvs
+          ) sampleA.config.home.packages;
         in
         {
-          home-standalone = (homeFor pkgs).activationPackage;
-          terminal-mail = import ./tests/module/terminal-mail.nix {
-            inherit pkgs self home-manager;
+          shared-home-closure = pkgs.linkFarm "keystone-terminal-shared-home-closure" (
+            [
+              {
+                name = "home-manager";
+                path = home-manager.packages.${system}.home-manager;
+              }
+              {
+                name = "dotfile-templates";
+                path = pkgs.keystone-terminal.dotfile-templates;
+              }
+            ]
+            ++ lib.imap0 (i: p: {
+              name = "packages/${toString i}-${lib.getName p}";
+              path = p;
+            }) sharedPackages
+          );
+        }
+        // lib.optionalAttrs (system == "x86_64-linux") {
+          buildTests = {
+            home-standalone = (homeFor pkgs).activationPackage;
+            terminal-mail = import ./tests/module/terminal-mail.nix {
+              inherit pkgs self home-manager;
+            };
           };
-        };
+        }
+      );
 
       checks = forAllSystems (
         system:
@@ -281,6 +347,39 @@
             };
         }
         // lib.optionalAttrs (system == "x86_64-linux") {
+          mk-home-multi-user =
+            let
+              alice = mkHome {
+                inherit system pkgs;
+                username = "alice";
+              };
+              bob = mkHome {
+                inherit system pkgs;
+                username = "bob";
+              };
+              drvKey = p: builtins.unsafeDiscardStringContext p.drvPath;
+              bDrvs = builtins.listToAttrs (
+                map (p: {
+                  name = drvKey p;
+                  value = true;
+                }) bob.config.home.packages
+              );
+              sharedCount = builtins.length (
+                builtins.filter (p: builtins.hasAttr (drvKey p) bDrvs) alice.config.home.packages
+              );
+              totalCount = builtins.length alice.config.home.packages;
+            in
+            assert lib.assertMsg (
+              alice.config.home.username == "alice" && alice.config.home.homeDirectory == "/home/alice"
+            ) "mkHome must bind alice's username and homeDirectory";
+            assert lib.assertMsg (
+              bob.config.home.username == "bob" && bob.config.home.homeDirectory == "/home/bob"
+            ) "mkHome must bind bob's username and homeDirectory";
+            assert lib.assertMsg (totalCount > 0 && sharedCount * 10 >= totalCount * 8)
+              "at least 80% of terminal home.packages must be shared username-independently (got ${toString sharedCount}/${toString totalCount})";
+            pkgs.runCommand "terminal-mk-home-multi-user" { } ''
+              touch $out
+            '';
           dotfiles-bootstrap = import ./tests/module/dotfiles.nix { inherit pkgs home-manager self; };
           terminal-zide = import ./tests/module/terminal-zide.nix {
             inherit
