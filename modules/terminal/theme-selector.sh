@@ -2,7 +2,7 @@
 set -euo pipefail
 
 usage() {
-  echo "Usage: keystone-theme-selector <current|list-json|backgrounds-json|gc|reconcile DEFAULT_THEME|select THEME|select-background BACKGROUND|refresh>" >&2
+  echo "Usage: keystone-theme-selector <current|list-json|backgrounds-json|gc|follow THEME|sync THEME|reconcile DEFAULT_THEME|select THEME|select-background BACKGROUND|refresh>" >&2
 }
 
 fail() {
@@ -425,8 +425,8 @@ compose_theme() {
     || fail "Could not create temporary theme generation metadata in: $themes_state"
   metadata_path="$metadata_temporary_path"
   if ! jq -n --arg theme "$theme" --arg background "$background" \
-    --argjson catalogs "$catalogs_json" \
-    '{theme:$theme,catalogs:$catalogs,background:$background}' > "$metadata_path"; then
+    --arg mode "${selection_mode:-manual}" --argjson catalogs "$catalogs_json" \
+    '{theme:$theme,mode:$mode,catalogs:$catalogs,background:$background}' > "$metadata_path"; then
     fail "Could not write theme generation metadata: $metadata_path"
   fi
   mv -f -- "$metadata_path" "$generation/.keystone-theme.json" \
@@ -623,6 +623,8 @@ refresh_theme() {
   old_path="$(readlink -f "$current_theme")" || return 1
   [[ -d "$old_path" ]] || fail "Current theme is a broken symbolic link"
   theme="$(metadata_value "$old_path" theme)" || return 1
+  local selection_mode
+  selection_mode="$(metadata_value "$old_path" mode || echo manual)"
   old_background="$(metadata_value "$old_path" background || true)"
   compose_theme "$theme"
   generation="$composed_generation"
@@ -776,6 +778,7 @@ select_background() {
 
 reconcile_theme() {
   local default_theme="$1" selected_path="" selected_theme=""
+  local selection_mode="${KEYSTONE_DEFAULT_MODE:-manual}"
   if [[ ! -L "$current_theme" ]]; then
     select_theme "$default_theme"
     return
@@ -804,6 +807,14 @@ case "${1:-}" in
   backgrounds-json) [[ $# -eq 1 ]] || { usage; exit 2; }; backgrounds_json ;;
   gc) [[ $# -eq 1 ]] || { usage; exit 2; }; gc_generations ;;
   reconcile) [[ $# -eq 2 ]] || { usage; exit 2; }; reconcile_theme "$2" ;;
+  follow) [[ $# -eq 2 ]] || { usage; exit 2; }; selection_mode=system select_theme "$2" ;;
+  sync)
+    [[ $# -eq 2 ]] || { usage; exit 2; }
+    path="$(current_theme_path)" || exit 0
+    [[ "$(metadata_value "$path" mode || true)" == system ]] || exit 0
+    [[ "$(metadata_value "$path" theme)" != "$2" ]] || exit 0
+    selection_mode=system select_theme "$2"
+    ;;
   select) [[ $# -eq 2 ]] || { usage; exit 2; }; select_theme "$2" ;;
   select-background) [[ $# -eq 2 ]] || { usage; exit 2; }; select_background "$2" ;;
   refresh) [[ $# -eq 1 ]] || { usage; exit 2; }; refresh_theme ;;

@@ -1,5 +1,6 @@
 {
   config,
+  options,
   lib,
   pkgs,
   ...
@@ -18,6 +19,34 @@ let
   hooks = lib.concatStringsSep "\n" (map toString themeCfg.postSwitchHooks);
   renderHooks = lib.concatStringsSep "\n" (map toString themeCfg.renderHooks);
   selector = pkgs.keystone-terminal.theme-selector;
+  followSystem = pkgs.stdenv.isLinux && themeCfg.followSystem;
+  scheme = pkgs.writeShellApplication {
+    name = "keystone-system-theme";
+    runtimeInputs = [ pkgs.glib ];
+    text = ''
+      export GSETTINGS_SCHEMA_DIR="${pkgs.glib.getSchemaPath pkgs.gsettings-desktop-schemas}"
+      case "$(gsettings get org.gnome.desktop.interface color-scheme)" in
+        "'prefer-dark'") echo tokyo-night ;;
+        "'default'"|"'prefer-light'") echo catppuccin-latte ;;
+        *) exit 1 ;;
+      esac
+    '';
+  };
+  appearance = pkgs.writeShellApplication {
+    name = "keystone-theme-appearance";
+    runtimeInputs = [ pkgs.glib ];
+    text = ''
+      export GSETTINGS_SCHEMA_DIR="${pkgs.glib.getSchemaPath pkgs.gsettings-desktop-schemas}"
+      apply_scheme() {
+        local theme
+        theme="$(${lib.getExe scheme})" || return 0
+        ${lib.getExe switch} --sync "$theme"
+      }
+      apply_scheme
+      gsettings monitor org.gnome.desktop.interface color-scheme |
+        while IFS= read -r _; do apply_scheme; done
+    '';
+  };
   switch = pkgs.writeShellApplication {
     name = "keystone-theme-switch";
     runtimeInputs = [ pkgs.jq ];
@@ -36,6 +65,21 @@ let
             | jq -r '.themes[] | "  \(.name)" + (if .current then " *" else "" end)'
           ;;
         "2:--list --json") ${selector}/bin/keystone-theme-selector list-json ;;
+        "1:--system")
+          ${
+            if followSystem then
+              ''
+                theme="$(${lib.getExe scheme})"
+                ${selector}/bin/keystone-theme-selector follow "$theme"
+              ''
+            else
+              ''
+                echo "System appearance following is disabled" >&2
+                exit 1
+              ''
+          }
+          ;;
+        "2:--sync "*) ${selector}/bin/keystone-theme-selector sync "$2" ;;
         "1:--current") ${selector}/bin/keystone-theme-selector current ;;
         "1:--refresh") ${selector}/bin/keystone-theme-selector refresh ;;
         "1:--gc") ${selector}/bin/keystone-theme-selector gc ;;
@@ -45,13 +89,18 @@ let
           ;;
         "2:--backgrounds --json") ${selector}/bin/keystone-theme-selector backgrounds-json ;;
         "2:--background "*) ${selector}/bin/keystone-theme-selector select-background "$2" ;;
-        *) echo "Usage: keystone-theme-switch [--list --json|--backgrounds --json|--background PATH|--current|--refresh|--gc|<theme-name>]" >&2; exit 2 ;;
+        *) echo "Usage: keystone-theme-switch [--system|--list --json|--backgrounds --json|--background PATH|--current|--refresh|--gc|<theme-name>]" >&2; exit 2 ;;
       esac
     '';
   };
 in
 {
   options.keystone.terminal.theme = {
+    followSystem = mkOption {
+      type = types.bool;
+      default = options.keystone.terminal.theme.name.highestPrio == (lib.mkOptionDefault null).priority;
+      description = "Follow graphical Linux appearance for new selections unless a default theme was explicitly configured.";
+    };
     name = mkOption {
       type = types.str;
       default = "tokyo-night";
@@ -127,9 +176,19 @@ in
       }
     ];
     home.packages = [ switch ];
+    systemd.user.services.keystone-theme-appearance = mkIf followSystem {
+      Unit = {
+        Description = "Follow desktop appearance for automatic Keystone themes";
+        PartOf = [ "graphical-session.target" ];
+        After = [ "graphical-session-pre.target" ];
+      };
+      Service.ExecStart = lib.getExe appearance;
+      Install.WantedBy = [ "graphical-session.target" ];
+    };
     home.sessionVariables.LG_CONFIG_FILE = "${config.xdg.configHome}/lazygit/config.yml,${config.xdg.configHome}/keystone/lazygit/current.yml";
     home.activation.keystoneTerminalTheme = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-      KEYSTONE_STATE_HOME="${config.xdg.stateHome}" \
+      KEYSTONE_DEFAULT_MODE="${if followSystem then "system" else "manual"}" \
+        KEYSTONE_STATE_HOME="${config.xdg.stateHome}" \
         KEYSTONE_THEME_CATALOGS="${catalogs}" \
         KEYSTONE_THEME_REQUIRED_PATHS="${requiredPaths}" \
         KEYSTONE_THEME_ADAPTERS="${adapters}" \

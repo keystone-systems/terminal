@@ -114,3 +114,21 @@ exact former destination. Remove it only if it is still a symlink into your
 dotfiles repository. Do not recursively search `.config`, `.local/share`, or the
 home directory. Existing folded Stow directory links should be explicitly
 unstowed with the old package before migrating to the no-folding layout.
+
+### Following system appearance
+
+On Linux, new default selections follow GNOME's color-scheme setting during
+the systemd graphical session. Default and light use Catppuccin Latte, dark
+uses Tokyo Night. Without a graphical session the selector works offline
+with the last selection or Tokyo Night. macOS keeps manual selection.
+
+Run `keystone-theme-switch --system` to adopt this on an existing profile.
+Older generations have no record of intent and remain manual. Selecting a
+named theme pins it across desktop changes and activation. An explicit
+`keystone.terminal.theme.name` disables the watcher by default. Set
+`keystone.terminal.theme.followSystem` explicitly to override that policy.
+
+The watcher updates the same shared generation as manual switches, including
+any desktop adapters. Programs may need a reload or restart to reread it.
+A compositor must publish changes to GNOME's GSettings key for this to work.
+Existing Stow files and application-specific overrides remain yours.
