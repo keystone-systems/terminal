@@ -4,12 +4,16 @@
   themeSwitch,
   themeActivation,
   wrapperHomeDirectory,
+  wrapperCatalog,
+  wrapperPostSwitchHook,
+  wrapperRenderHook,
   adapters,
   requiredPaths,
   configHome,
 }:
 
 let
+  wrapperClosure = pkgs.closureInfo { rootPaths = [ themeSwitch ]; };
   adapterSpec = builtins.concatStringsSep "\n" (
     map (adapter: ''
       printf '%s\t%s/config/%s\n' '${adapter.source}' "$1" '${pkgs.lib.removePrefix "${configHome}/" adapter.target}'
@@ -996,6 +1000,15 @@ pkgs.runCommand "terminal-theme-selector"
           echo "FAIL: accepted a broken symbolic link" >&2
           exit 1
         fi
+
+      echo "TEST public theme wrapper closure"
+      wrapper=${themeSwitch}/bin/keystone-theme-switch
+      grep -Fx "$(printf 'export KEYSTONE_THEME_CATALOGS="terminal\t%s"' '${wrapperCatalog}')" "$wrapper"
+      grep -Fx 'export KEYSTONE_THEME_HOOKS="${wrapperPostSwitchHook}"' "$wrapper"
+      grep -Fx 'export KEYSTONE_THEME_RENDER_HOOKS="${wrapperRenderHook}"' "$wrapper"
+      grep -Fx '${wrapperCatalog}' ${wrapperClosure}/store-paths
+      grep -Fx '${wrapperPostSwitchHook}' ${wrapperClosure}/store-paths
+      grep -Fx '${wrapperRenderHook}' ${wrapperClosure}/store-paths
 
       echo "TEST public theme wrapper wiring and case ordering"
       exec 9< "$TMPDIR"

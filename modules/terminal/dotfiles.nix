@@ -17,7 +17,7 @@ let
     text = ''
       repo_path=${lib.escapeShellArg cfg.repoPath}
       source_args=(${
-        lib.optionalString (cfg.source != null) "--source ${lib.escapeShellArg (toString cfg.source)}"
+        lib.optionalString (cfg.source != null) "--source ${lib.escapeShellArg "${cfg.source}"}"
       })
       if [[ ! -e "$repo_path" && ! -L "$repo_path" ]]; then
         ${

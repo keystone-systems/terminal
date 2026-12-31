@@ -14,10 +14,10 @@ let
     adapter: "${adapter.source}\t${adapter.target}"
   ) themeCfg.adapters;
   catalogs = lib.concatMapStringsSep "\n" (
-    catalog: "${catalog.name}\t${toString catalog.path}"
+    catalog: "${catalog.name}\t${catalog.path}"
   ) themeCfg.catalogs;
-  hooks = lib.concatStringsSep "\n" (map toString themeCfg.postSwitchHooks);
-  renderHooks = lib.concatStringsSep "\n" (map toString themeCfg.renderHooks);
+  hooks = lib.concatMapStringsSep "\n" (hook: "${hook}") themeCfg.postSwitchHooks;
+  renderHooks = lib.concatMapStringsSep "\n" (hook: "${hook}") themeCfg.renderHooks;
   selector = pkgs.keystone-terminal.theme-selector;
   followSystem = pkgs.stdenv.isLinux && themeCfg.followSystem;
   scheme = pkgs.writeShellApplication {

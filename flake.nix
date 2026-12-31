@@ -239,10 +239,12 @@
               printf '%s\n' "$1" > "$2/wrapper-rendered"
             '';
           };
-          wrapperCatalog = pkgs.runCommand "terminal-theme-wrapper-catalog" { } ''
-            mkdir -p "$out"
-            cp -R ${./templates/themes/.config/themes}/tokyo-night "$out/"
-          '';
+          wrapperPostSwitchHook = pkgs.writeShellApplication {
+            name = "keystone-theme-hook";
+            text = ''
+              test -f "$2/wrapper-rendered"
+            '';
+          };
           # The test opens its build temporary directory on descriptor 9.
           wrapperHomeDirectory = "/proc/self/fd/9/terminal-theme-wrapper";
           wrapperHome = home-manager.lib.homeManagerConfiguration {
@@ -258,12 +260,7 @@
                   ai.enable = false;
                   git.enable = false;
                   theme = {
-                    catalogs = [
-                      {
-                        name = "wrapper";
-                        path = wrapperCatalog;
-                      }
-                    ];
+                    postSwitchHooks = [ wrapperPostSwitchHook ];
                     renderHooks = [ wrapperRenderHook ];
                     requiredPaths = [ "wrapper-rendered" ];
                   };
@@ -341,7 +338,10 @@
                 themeSwitch
                 themeActivation
                 wrapperHomeDirectory
+                wrapperPostSwitchHook
+                wrapperRenderHook
                 ;
+              wrapperCatalog = (lib.head wrapperHome.config.keystone.terminal.theme.catalogs).path;
               inherit (home.config.keystone.terminal.theme) adapters requiredPaths;
               configHome = home.config.xdg.configHome;
             };
